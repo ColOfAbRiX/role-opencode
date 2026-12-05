@@ -1,0 +1,19 @@
+---
+galaxy_info:
+  author: Fabrizio Colonna (@ColOfAbRiX)
+  description: OpenCode AI coding agent CLI installation with user configuration
+  license: MIT
+  min_ansible_version: "2.10"
+  platforms:
+    - name: Ubuntu
+      versions:
+        - jammy
+        - noble
+  galaxy_tags:
+    - opencode
+    - ai
+    - development
+    - programming
+    - cli
+
+dependencies: []

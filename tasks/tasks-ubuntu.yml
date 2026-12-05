@@ -1,0 +1,6 @@
+---
+- name: "Install OpenCode Dependencies"
+  ansible.builtin.package:
+    name: "{{ opencode_dependencies }}"
+    state: present
+  tags: opencode

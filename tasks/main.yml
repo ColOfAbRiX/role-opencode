@@ -1,0 +1,32 @@
+---
+- name: "Require Correct Linux Distribution"
+  ansible.builtin.assert:
+    that: ansible_distribution == 'Ubuntu' and ansible_distribution_version is version('22.0.0', '>=')
+    msg: "This Linux distribution '{{ ansible_distribution }} {{ ansible_distribution_version }}' is not supported by the role."
+    quiet: true
+  tags: opencode
+
+- name: "Load Variables"
+  ansible.builtin.include_vars: "{{ lookup('first_found', files) }}"
+  vars:
+    files:
+      - "vars/vars-{{ ansible_distribution | lower }}-{{ ansible_distribution_major_version }}.yml"
+      - "vars/vars-{{ ansible_distribution | lower }}.yml"
+      - "vars/vars-{{ ansible_os_family | lower }}.yml"
+  tags: opencode
+
+- name: "Run Environment Tasks"
+  ansible.builtin.include_tasks: "{{ lookup('first_found', files) }}"
+  vars:
+    files:
+      - "tasks/tasks-{{ ansible_distribution | lower }}-{{ ansible_distribution_major_version | lower }}.yml"
+      - "tasks/tasks-{{ ansible_distribution | lower }}.yml"
+      - "tasks/tasks-{{ ansible_os_family | lower }}.yml"
+  tags: opencode
+
+- name: Configure users
+  ansible.builtin.include_tasks: configure-user.yml
+  loop: "{{ opencode_users }}"
+  loop_control:
+    loop_var: opencode_user
+  tags: opencode

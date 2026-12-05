@@ -1,0 +1,5 @@
+---
+opencode_dependencies:
+  - curl
+  - tar
+opencode_install_url: https://opencode.ai/v2/install

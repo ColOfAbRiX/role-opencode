@@ -1,0 +1,25 @@
+---
+# Version of the OpenCode CLI. "latest" installs the current release only when
+# OpenCode is missing; an exact version (e.g. "2.4.1") is enforced on every run.
+opencode_version: "latest"
+
+# Global OpenCode configuration written to ~/.config/opencode/opencode.jsonc.
+# Empty by default: the user's existing configuration file is never modified.
+opencode_config: {}
+#  model: "opencode-go/deepseek-v4.1-flash"
+#  compaction:
+#    auto: true
+
+# Package plugins installed from the network with `opencode plugin add`
+# (npm names with version/tag/range, or git package specs).
+opencode_plugins: []
+
+# Source directories deployed into the user's global configuration:
+# skills -> ~/.config/opencode/skills, rules -> ~/.config/opencode/rules.
+# Empty by default: nothing is deployed.
+opencode_skills_dir: ""
+opencode_rules_dir: ""
+
+# Users to install OpenCode for
+opencode_users: []
+#  - username: fabrizio

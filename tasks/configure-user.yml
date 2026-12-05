@@ -1,0 +1,135 @@
+---
+- name: "Get User Info '{{ opencode_user.username }}'"
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ opencode_user.username }}"
+  failed_when: false
+  when: opencode_user.username is defined
+  tags: opencode
+
+- name: "Set user facts for '{{ opencode_user.username }}'"
+  ansible.builtin.set_fact:
+    opencode_user_home: "{{ ansible_facts.getent_passwd[opencode_user.username][4] }}"
+    opencode_user_shell: "{{ ansible_facts.getent_passwd[opencode_user.username][5] }}"
+  when: ansible_facts.getent_passwd[opencode_user.username] is defined
+  tags: opencode
+
+- name: "Check if OpenCode is installed for '{{ opencode_user.username }}'"
+  ansible.builtin.stat:
+    path: "{{ opencode_user_home }}/.opencode/bin/opencode"
+  register: opencode_binary
+  when: opencode_user_home is defined
+  tags: opencode
+
+- name: "Read the installed OpenCode version for '{{ opencode_user.username }}'"
+  ansible.builtin.command: "{{ opencode_user_home }}/.opencode/bin/opencode --version"
+  register: opencode_installed_version
+  changed_when: false
+  failed_when: false
+  when:
+    - opencode_user_home is defined
+    - opencode_binary.stat.exists
+  tags: opencode
+
+- name: "Install OpenCode {{ opencode_version }} for '{{ opencode_user.username }}'"
+  become: true
+  become_user: "{{ opencode_user.username }}"
+  ansible.builtin.shell: >-
+    curl -fsSL {{ opencode_install_url }} | bash -s --
+    {{ ('--version ' ~ opencode_version) if opencode_version != 'latest' else '' }}
+    --no-modify-path
+  register: opencode_install
+  changed_when: "'Installing opencode version' in opencode_install.stdout"
+  when:
+    - opencode_user_home is defined
+    - (not opencode_binary.stat.exists)
+      or (opencode_version != 'latest' and opencode_version not in opencode_installed_version.stdout)
+  tags: opencode
+
+- name: "Add OpenCode bin to PATH in .bashrc for '{{ opencode_user.username }}'"
+  ansible.builtin.lineinfile:
+    path: "{{ opencode_user_home }}/.bashrc"
+    line: 'export PATH="$HOME/.opencode/bin:$PATH"'
+    state: present
+    create: true
+    owner: "{{ opencode_user.username }}"
+    group: "{{ opencode_user.username }}"
+    mode: "0644"
+  when:
+    - opencode_user_home is defined
+    - opencode_user_shell | default('/bin/bash') == '/bin/bash'
+  tags: opencode
+
+- name: "Deploy OpenCode skills for '{{ opencode_user.username }}'"
+  ansible.builtin.copy:
+    src: "{{ opencode_skills_dir }}/"
+    dest: "{{ opencode_user_home }}/.config/opencode/skills/"
+    owner: "{{ opencode_user.username }}"
+    group: "{{ opencode_user.username }}"
+    mode: preserve
+  when:
+    - opencode_user_home is defined
+    - opencode_skills_dir | length > 0
+  tags: opencode
+
+- name: "Deploy OpenCode rules for '{{ opencode_user.username }}'"
+  ansible.builtin.copy:
+    src: "{{ opencode_rules_dir }}/"
+    dest: "{{ opencode_user_home }}/.config/opencode/rules/"
+    owner: "{{ opencode_user.username }}"
+    group: "{{ opencode_user.username }}"
+    mode: "0644"
+  when:
+    - opencode_user_home is defined
+    - opencode_rules_dir | length > 0
+  tags: opencode
+
+- name: "List OpenCode plugins for '{{ opencode_user.username }}'"
+  ansible.builtin.command: "{{ opencode_user_home }}/.opencode/bin/opencode plugin list"
+  register: opencode_plugin_list
+  changed_when: false
+  failed_when: false
+  when:
+    - opencode_user_home is defined
+    - opencode_plugins | length > 0
+  tags: opencode
+
+- name: "Install OpenCode plugins for '{{ opencode_user.username }}'"
+  become: true
+  become_user: "{{ opencode_user.username }}"
+  ansible.builtin.command:
+    cmd: "{{ opencode_user_home }}/.opencode/bin/opencode plugin add {{ opencode_plugin }}"
+  loop: "{{ opencode_plugins }}"
+  loop_control:
+    loop_var: opencode_plugin
+  when:
+    - opencode_user_home is defined
+    - opencode_plugins | length > 0
+    - opencode_plugin not in opencode_plugin_list.stdout
+  changed_when: true
+  tags: opencode
+
+- name: "Ensure the OpenCode configuration directory exists for '{{ opencode_user.username }}'"
+  ansible.builtin.file:
+    path: "{{ opencode_user_home }}/.config/opencode"
+    state: directory
+    owner: "{{ opencode_user.username }}"
+    group: "{{ opencode_user.username }}"
+    mode: "0755"
+  when:
+    - opencode_user_home is defined
+    - opencode_config | length > 0
+  tags: opencode
+
+- name: "Write the OpenCode configuration for '{{ opencode_user.username }}'"
+  ansible.builtin.copy:
+    content: "{{ opencode_config | to_nice_json }}\n"
+    dest: "{{ opencode_user_home }}/.config/opencode/opencode.jsonc"
+    owner: "{{ opencode_user.username }}"
+    group: "{{ opencode_user.username }}"
+    mode: "0600"
+    backup: true
+  when:
+    - opencode_user_home is defined
+    - opencode_config | length > 0
+  tags: opencode

@@ -60,28 +60,30 @@
     - opencode_user_shell | default('/bin/bash') == '/bin/bash'
   tags: opencode
 
-- name: "Deploy OpenCode skills for '{{ opencode_user.username }}'"
+- name: "Deploy OpenCode directories for '{{ opencode_user.username }}'"
   ansible.builtin.copy:
-    src: "{{ opencode_skills_dir }}/"
-    dest: "{{ opencode_user_home }}/.config/opencode/skills/"
+    src: "{{ opencode_data_dir }}/{{ item }}/"
+    dest: "{{ opencode_user_home }}/.config/opencode/{{ item }}/"
     owner: "{{ opencode_user.username }}"
     group: "{{ opencode_user.username }}"
     mode: preserve
+  loop: "{{ opencode_deploy_dirs }}"
   when:
     - opencode_user_home is defined
-    - opencode_skills_dir | length > 0
+    - opencode_data_dir | length > 0
   tags: opencode
 
-- name: "Deploy OpenCode rules for '{{ opencode_user.username }}'"
+- name: "Deploy OpenCode files for '{{ opencode_user.username }}'"
   ansible.builtin.copy:
-    src: "{{ opencode_rules_dir }}/"
-    dest: "{{ opencode_user_home }}/.config/opencode/rules/"
+    src: "{{ opencode_data_dir }}/{{ item }}"
+    dest: "{{ opencode_user_home }}/.config/opencode/{{ item }}"
     owner: "{{ opencode_user.username }}"
     group: "{{ opencode_user.username }}"
     mode: "0644"
+  loop: "{{ opencode_deploy_files }}"
   when:
     - opencode_user_home is defined
-    - opencode_rules_dir | length > 0
+    - opencode_data_dir | length > 0
   tags: opencode
 
 - name: "List OpenCode plugins for '{{ opencode_user.username }}'"
@@ -118,12 +120,12 @@
     mode: "0755"
   when:
     - opencode_user_home is defined
-    - opencode_config | length > 0
+    - opencode_config | length > 0 or opencode_cli_config | length > 0
   tags: opencode
 
 - name: "Write the OpenCode configuration for '{{ opencode_user.username }}'"
-  ansible.builtin.copy:
-    content: "{{ opencode_config | to_nice_json }}\n"
+  ansible.builtin.template:
+    src: opencode.jsonc.j2
     dest: "{{ opencode_user_home }}/.config/opencode/opencode.jsonc"
     owner: "{{ opencode_user.username }}"
     group: "{{ opencode_user.username }}"
@@ -132,4 +134,17 @@
   when:
     - opencode_user_home is defined
     - opencode_config | length > 0
+  tags: opencode
+
+- name: "Write the OpenCode CLI preferences for '{{ opencode_user.username }}'"
+  ansible.builtin.template:
+    src: cli.json.j2
+    dest: "{{ opencode_user_home }}/.config/opencode/cli.json"
+    owner: "{{ opencode_user.username }}"
+    group: "{{ opencode_user.username }}"
+    mode: "0600"
+    backup: true
+  when:
+    - opencode_user_home is defined
+    - opencode_cli_config | length > 0
   tags: opencode

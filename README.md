@@ -23,14 +23,53 @@ opencode_version: "latest"
 
 ### `opencode_config` (dict)
 
-Global configuration written to `~/.config/opencode/opencode.jsonc` (mode `0600`, previous
-file backed up as `opencode.jsonc.<timestamp>~`).
+Global configuration rendered into `~/.config/opencode/opencode.jsonc` (mode `0600`,
+previous file backed up as `opencode.jsonc.<timestamp>~`).
 
-Empty by default: an existing configuration file is never touched.
+Empty by default: an existing configuration file is never touched. Provider credentials
+stay as `{file:...}` references — the referenced files live under
+`~/.config/opencode/secrets/` and are never deployed by the role.
 
 ```yaml
 opencode_config:
   model: "opencode-go/deepseek-v4.1-flash"
+```
+
+### `opencode_cli_config` (dict)
+
+CLI preferences rendered into `~/.config/opencode/cli.json` (mode `0600`, backed up).
+
+Empty by default: an existing file is never touched.
+
+```yaml
+opencode_cli_config:
+  leader:
+    timeout: 2000
+```
+
+### `opencode_data_dir` (string)
+
+Source root deployed into `~/.config/opencode/`. Empty by default: nothing is deployed.
+
+```yaml
+opencode_data_dir: "{{ playbook_dir }}/data/opencode"
+```
+
+### `opencode_deploy_dirs` (list)
+
+Directories of `opencode_data_dir` copied recursively to `~/.config/opencode/<name>/`
+(source modes preserved). The repository wins when a file already exists on the target.
+
+```yaml
+opencode_deploy_dirs: [commands, rules, skills]
+```
+
+### `opencode_deploy_files` (list)
+
+Single files of `opencode_data_dir` copied to `~/.config/opencode/<name>` (mode `0644`).
+
+```yaml
+opencode_deploy_files: [AGENTS.md]
 ```
 
 ### `opencode_plugins` (list)
@@ -43,25 +82,6 @@ never rewrites that file.
 ```yaml
 opencode_plugins:
   - "oh-my-opencode-slim@latest"
-```
-
-### `opencode_skills_dir` (string)
-
-Source directory deployed recursively to `~/.config/opencode/skills/`. Empty by default:
-nothing is deployed. The repository wins when a file already exists on the target.
-
-```yaml
-opencode_skills_dir: "{{ playbook_dir }}/data/opencode/skills"
-```
-
-### `opencode_rules_dir` (string)
-
-Source directory deployed to `~/.config/opencode/rules/` (files `0644`). Empty by default.
-Rules load only when the `instructions` array of the OpenCode configuration references
-them, for example `"~/.config/opencode/rules/*.md"`.
-
-```yaml
-opencode_rules_dir: "{{ playbook_dir }}/data/opencode/rules"
 ```
 
 ### `opencode_users` (list)
@@ -82,18 +102,9 @@ opencode_users:
     - role: opencode
       opencode_users:
         - username: fabrizio
-```
-
-### With skills, rules and plugins
-
-```yaml
-- hosts: servers
-  roles:
-    - role: opencode
-      opencode_users:
-        - username: fabrizio
-      opencode_skills_dir: "{{ playbook_dir }}/data/opencode/skills"
-      opencode_rules_dir: "{{ playbook_dir }}/data/opencode/rules"
+      opencode_data_dir: "{{ playbook_dir }}/data/opencode"
+      opencode_deploy_dirs: [commands, rules, skills]
+      opencode_deploy_files: [AGENTS.md]
       opencode_plugins:
         - "oh-my-opencode-slim@latest"
 ```
@@ -104,13 +115,13 @@ opencode_users:
 |------|---------|
 | `~/.opencode/bin/opencode` | OpenCode CLI (official installer) |
 | `~/.bashrc` | `PATH` entry for `~/.opencode/bin` |
-| `~/.config/opencode/opencode.jsonc` | Global configuration, only when `opencode_config` is set |
-| `~/.config/opencode/skills/` | Skills copied from `opencode_skills_dir`, when set |
-| `~/.config/opencode/rules/` | Rules copied from `opencode_rules_dir`, when set |
+| `~/.config/opencode/opencode.jsonc` | Rendered from `opencode_config`, only when set and keys are defined |
+| `~/.config/opencode/cli.json` | Rendered from `opencode_cli_config`, only when set |
+| `~/.config/opencode/<entry>` | Directories and files from `opencode_data_dir`, per the allowlists |
 | npm package cache | Plugins added by `opencode plugin add`, when `opencode_plugins` is set |
 
-The role never modifies `~/.local/share/opencode` (sessions, storage) or any project-level
-configuration.
+The role never modifies `~/.local/share/opencode` (sessions, storage), local plugins under
+`~/.config/opencode/plugins/`, or any project-level configuration.
 
 ## License
 
